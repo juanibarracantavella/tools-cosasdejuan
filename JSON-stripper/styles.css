@@ -151,13 +151,53 @@ textarea::placeholder,
   padding: 10px;
 }
 
-.key-list label {
+.key-list label,
+summary label {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   gap: 10px;
   align-items: start;
   padding: 7px 0;
   word-break: break-word;
+}
+
+.key-group {
+  border-bottom: 1px solid rgba(31, 199, 19, 0.32);
+}
+
+.key-group:last-child {
+  border-bottom: 0;
+}
+
+summary {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: ">";
+  color: var(--green-soft);
+}
+
+.key-group[open] summary::before {
+  content: "v";
+}
+
+summary label {
+  padding: 7px 0;
+}
+
+.child-key-list {
+  margin-left: 26px;
+  padding-left: 10px;
+  border-left: 1px solid var(--green-dim);
 }
 
 input[type="checkbox"] {

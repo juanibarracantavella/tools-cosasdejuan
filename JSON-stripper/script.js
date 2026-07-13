@@ -16,14 +16,33 @@
   const harDefaultKeySet = new Set(harDefaultKeys);
 
   let parsedValue = null;
-  let availableKeys = [];
 
   function setStatus(message, isError) {
     status.textContent = message;
     status.classList.toggle("error", Boolean(isError));
   }
 
-  function getFirstLevelKeys(value) {
+  function isObject(value) {
+    return value && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function createCheckbox(path, key) {
+    const id = `key-${path.replace(/[^a-z0-9_-]/gi, "-")}`;
+    const row = document.createElement("label");
+    const checkbox = document.createElement("input");
+    const text = document.createElement("span");
+
+    checkbox.type = "checkbox";
+    checkbox.value = path;
+    checkbox.id = id;
+    checkbox.addEventListener("click", (event) => event.stopPropagation());
+    text.textContent = key;
+
+    row.append(checkbox, text);
+    return row;
+  }
+
+  function getRootKeys(value) {
     if (value && typeof value === "object") {
       return Object.keys(value);
     }
@@ -31,32 +50,41 @@
     return [];
   }
 
-  function renderKeys(keys) {
+  function renderKeys(value) {
     keyList.replaceChildren();
+    const rootKeys = getRootKeys(value);
 
-    if (!keys.length) {
+    if (!rootKeys.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "No first-level object keys found.";
+      empty.textContent = "No object keys found.";
       keyList.append(empty);
       return;
     }
 
     const fragment = document.createDocumentFragment();
 
-    keys.forEach((key) => {
-      const id = `key-${key.replace(/[^a-z0-9_-]/gi, "-")}`;
-      const row = document.createElement("label");
-      const checkbox = document.createElement("input");
-      const text = document.createElement("span");
+    rootKeys.forEach((key) => {
+      const valueAtKey = value[key];
 
-      checkbox.type = "checkbox";
-      checkbox.value = key;
-      checkbox.id = id;
-      text.textContent = key;
+      if (isObject(valueAtKey)) {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        const childList = document.createElement("div");
 
-      row.append(checkbox, text);
-      fragment.append(row);
+        details.className = "key-group";
+        childList.className = "child-key-list";
+        summary.append(createCheckbox(key, key));
+
+        Object.keys(valueAtKey).forEach((childKey) => {
+          childList.append(createCheckbox(`${key}.${childKey}`, childKey));
+        });
+
+        details.append(summary, childList);
+        fragment.append(details);
+      } else {
+        fragment.append(createCheckbox(key, key));
+      }
     });
 
     keyList.append(fragment);
@@ -67,33 +95,54 @@
 
     if (!raw) {
       parsedValue = null;
-      availableKeys = [];
-      renderKeys([]);
+      renderKeys(null);
       setStatus("", false);
       return;
     }
 
     try {
       parsedValue = JSON.parse(raw);
-      availableKeys = getFirstLevelKeys(parsedValue);
-      renderKeys(availableKeys);
-      setStatus(`${availableKeys.length} key(s) loaded.`, false);
+      renderKeys(parsedValue);
+      setStatus(`${keyList.querySelectorAll("input[type='checkbox']").length} key(s) loaded.`, false);
     } catch (error) {
       parsedValue = null;
-      availableKeys = [];
-      renderKeys([]);
+      renderKeys(null);
       setStatus(`Invalid JSON: ${error.message}`, true);
     }
   }
 
-  function getSelectedKeys() {
+  function getSelectedPaths() {
     return Array.from(keyList.querySelectorAll("input[type='checkbox']:checked")).map((checkbox) => checkbox.value);
   }
 
-  function stripObject(object, selectedKeys) {
-    return selectedKeys.reduce((result, key) => {
-      if (Object.prototype.hasOwnProperty.call(object, key)) {
-        result[key] = object[key];
+  function assignPath(result, source, path) {
+    const parts = path.split(".");
+    const [rootKey, childKey] = parts;
+
+    if (!Object.prototype.hasOwnProperty.call(source, rootKey)) {
+      return;
+    }
+
+    if (!childKey) {
+      result[rootKey] = source[rootKey];
+      return;
+    }
+
+    if (!isObject(source[rootKey]) || !Object.prototype.hasOwnProperty.call(source[rootKey], childKey)) {
+      return;
+    }
+
+    if (!isObject(result[rootKey])) {
+      result[rootKey] = {};
+    }
+
+    result[rootKey][childKey] = source[rootKey][childKey];
+  }
+
+  function stripObject(object, selectedPaths) {
+    return selectedPaths.reduce((result, path) => {
+      if (object && typeof object === "object") {
+        assignPath(result, object, path);
       }
 
       return result;
@@ -106,15 +155,15 @@
       return;
     }
 
-    const selectedKeys = getSelectedKeys();
+    const selectedPaths = getSelectedPaths();
 
-    if (!selectedKeys.length) {
+    if (!selectedPaths.length) {
       output.value = "";
       setStatus("Select at least one key.", true);
       return;
     }
 
-    const stripped = stripObject(parsedValue, selectedKeys);
+    const stripped = stripObject(parsedValue, selectedPaths);
 
     output.value = JSON.stringify(stripped, null, 2);
     setStatus("Stripped JSON generated.", false);
