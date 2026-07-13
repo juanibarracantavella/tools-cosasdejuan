@@ -7,9 +7,8 @@
   const copyButton = document.querySelector("#copyOutput");
   const harDefaultsButton = document.querySelector("#harDefaults");
 
-  const harDefaultKeys = new Set([
-    "log",
-    "entries",
+  const harDefaultKeys = [
+    "pageref",
     "startedDateTime",
     "time",
     "request",
@@ -17,9 +16,10 @@
     "cache",
     "timings",
     "serverIPAddress",
-    "connection",
-    "pageref"
-  ]);
+    "connection"
+  ];
+
+  const harDefaultKeySet = new Set(harDefaultKeys);
 
   let parsedValue = null;
   let availableKeys = [];
@@ -40,7 +40,7 @@
       Array.isArray(value.log.entries)
     ) {
       parseMode = "har";
-      return value.log.entries.find((item) => item && typeof item === "object" && !Array.isArray(item)) || null;
+      return value.log.entries.find((item) => item && typeof item === "object" && !Array.isArray(item)) || {};
     }
 
     if (Array.isArray(value)) {
@@ -102,7 +102,9 @@
     try {
       parsedValue = JSON.parse(raw);
       const source = getFirstLevelSource(parsedValue);
-      availableKeys = source ? Object.keys(source) : [];
+      availableKeys = parseMode === "har" && !Object.keys(source || {}).length
+        ? harDefaultKeys
+        : source ? Object.keys(source) : [];
       renderKeys(availableKeys);
       setStatus(`${availableKeys.length} key(s) loaded${parseMode === "har" ? " from HAR entries" : ""}.`, false);
     } catch (error) {
@@ -175,7 +177,7 @@
     let selectedCount = 0;
 
     checkboxes.forEach((checkbox) => {
-      checkbox.checked = harDefaultKeys.has(checkbox.value);
+      checkbox.checked = harDefaultKeySet.has(checkbox.value);
       if (checkbox.checked) {
         selectedCount += 1;
       }
