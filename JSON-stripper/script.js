@@ -6,54 +6,29 @@
   const generateButton = document.querySelector("#generate");
   const copyButton = document.querySelector("#copyOutput");
   const harDefaultsButton = document.querySelector("#harDefaults");
+  const checkAllButton = document.querySelector("#checkAll");
+  const uncheckAllButton = document.querySelector("#uncheckAll");
 
   const harDefaultKeys = [
-    "pageref",
-    "startedDateTime",
-    "time",
-    "request",
-    "response",
-    "cache",
-    "timings",
-    "serverIPAddress",
-    "connection"
+    "log"
   ];
 
   const harDefaultKeySet = new Set(harDefaultKeys);
 
   let parsedValue = null;
   let availableKeys = [];
-  let parseMode = "object";
 
   function setStatus(message, isError) {
     status.textContent = message;
     status.classList.toggle("error", Boolean(isError));
   }
 
-  function getFirstLevelSource(value) {
-    if (
-      value &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      value.log &&
-      typeof value.log === "object" &&
-      Array.isArray(value.log.entries)
-    ) {
-      parseMode = "har";
-      return value.log.entries.find((item) => item && typeof item === "object" && !Array.isArray(item)) || {};
-    }
-
-    if (Array.isArray(value)) {
-      parseMode = "array";
-      return value.find((item) => item && typeof item === "object" && !Array.isArray(item)) || null;
-    }
-
+  function getFirstLevelKeys(value) {
     if (value && typeof value === "object") {
-      parseMode = "object";
-      return value;
+      return Object.keys(value);
     }
 
-    return null;
+    return [];
   }
 
   function renderKeys(keys) {
@@ -93,7 +68,6 @@
     if (!raw) {
       parsedValue = null;
       availableKeys = [];
-      parseMode = "object";
       renderKeys([]);
       setStatus("", false);
       return;
@@ -101,16 +75,12 @@
 
     try {
       parsedValue = JSON.parse(raw);
-      const source = getFirstLevelSource(parsedValue);
-      availableKeys = parseMode === "har" && !Object.keys(source || {}).length
-        ? harDefaultKeys
-        : source ? Object.keys(source) : [];
+      availableKeys = getFirstLevelKeys(parsedValue);
       renderKeys(availableKeys);
-      setStatus(`${availableKeys.length} key(s) loaded${parseMode === "har" ? " from HAR entries" : ""}.`, false);
+      setStatus(`${availableKeys.length} key(s) loaded.`, false);
     } catch (error) {
       parsedValue = null;
       availableKeys = [];
-      parseMode = "object";
       renderKeys([]);
       setStatus(`Invalid JSON: ${error.message}`, true);
     }
@@ -144,29 +114,7 @@
       return;
     }
 
-    let stripped;
-
-    if (parseMode === "har") {
-      stripped = {
-        ...parsedValue,
-        log: {
-          ...parsedValue.log,
-          entries: parsedValue.log.entries.map((item) => (
-            item && typeof item === "object" && !Array.isArray(item)
-              ? stripObject(item, selectedKeys)
-              : item
-          ))
-        }
-      };
-    } else if (Array.isArray(parsedValue)) {
-      stripped = parsedValue.map((item) => (
-        item && typeof item === "object" && !Array.isArray(item)
-          ? stripObject(item, selectedKeys)
-          : item
-      ));
-    } else {
-      stripped = stripObject(parsedValue, selectedKeys);
-    }
+    const stripped = stripObject(parsedValue, selectedKeys);
 
     output.value = JSON.stringify(stripped, null, 2);
     setStatus("Stripped JSON generated.", false);
@@ -184,6 +132,16 @@
     });
 
     setStatus(`${selectedCount} HAR default key(s) selected.`, false);
+  }
+
+  function setAllKeys(checked) {
+    const checkboxes = keyList.querySelectorAll("input[type='checkbox']");
+
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = checked;
+    });
+
+    setStatus(`${checked ? "Checked" : "Unchecked"} ${checkboxes.length} key(s).`, false);
   }
 
   async function copyOutput() {
@@ -206,4 +164,6 @@
   generateButton.addEventListener("click", generateOutput);
   copyButton.addEventListener("click", copyOutput);
   harDefaultsButton.addEventListener("click", selectHarDefaults);
+  checkAllButton.addEventListener("click", () => setAllKeys(true));
+  uncheckAllButton.addEventListener("click", () => setAllKeys(false));
 })();
