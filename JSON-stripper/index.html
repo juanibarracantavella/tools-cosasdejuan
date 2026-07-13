@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JSON Key Stripper - Juan's Tools</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="terminal-shell">
+      <header class="terminal-header" aria-label="Terminal window header">
+        <span></span>
+        <span></span>
+        <span></span>
+      </header>
+
+      <nav class="top-link" aria-label="Navigation">
+        <a href="../">../tools</a>
+      </nav>
+
+      <section class="tool" aria-labelledby="tool-title">
+        <div class="section-title">
+          <p class="prompt">juan@tools:~/JSON-stripper$</p>
+          <h1 id="tool-title">JSON key stripper</h1>
+        </div>
+
+        <div class="workspace">
+          <label class="field">
+            <span>Input JSON</span>
+            <textarea id="jsonInput" spellcheck="false" placeholder="{&quot;log&quot;:{&quot;entries&quot;:[]}}"></textarea>
+          </label>
+
+          <div class="controls">
+            <div>
+              <span class="label">First-level keys</span>
+              <div id="keyList" class="key-list" aria-live="polite">
+                <p class="muted">Paste valid JSON to load keys.</p>
+              </div>
+            </div>
+
+            <div class="button-row">
+              <button id="harDefaults" type="button">HAR default keys</button>
+              <button id="generate" type="button">Generate</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Stripped JSON</span>
+            <textarea id="jsonOutput" spellcheck="false" readonly></textarea>
+          </label>
+        </div>
+
+        <div class="footer-actions">
+          <p id="status" class="status" role="status"></p>
+          <button id="copyOutput" type="button">Copy</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
